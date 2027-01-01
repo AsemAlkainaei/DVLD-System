@@ -1,12 +1,8 @@
-﻿using DVLD_Buisness;
+
+using DVLD_Buisness;
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using static System.Windows.Forms.LinkLabel;
+using Microsoft.Win32;
 
 namespace DVLD.Global_Classes
 {
@@ -14,74 +10,60 @@ namespace DVLD.Global_Classes
     {
         static public clsUser CurrentUser;
 
+        private static readonly string KeyPath = @"HKEY_CURRENT_USER\Software\DVLD_System";
+
         static public bool RememberUsernameAndPassword(string Username, string Password)
         {
             try
             {
-                string CurrentDirectory = System.IO.Directory.GetCurrentDirectory();
-
-                string filePath = CurrentDirectory + "\\data.txt";
-
-                if (Username == "" && File.Exists(filePath))
+                // If both values are empty, delete saved credentials.
+                if (Username == "" && Password == "")
                 {
-                    File.Delete(filePath);
+                    Registry.CurrentUser.DeleteSubKey(@"Software\DVLD_System", false);
+
                     return true;
                 }
 
-                string dataToSave = Username + "#//#" + Password;
+                Registry.SetValue(KeyPath, "Username", Username, RegistryValueKind.String);
+                Registry.SetValue(KeyPath, "Password", Password, RegistryValueKind.String);
 
-                using (StreamWriter write = new StreamWriter(filePath))
-                {
-                    write.WriteLine(dataToSave);
-                    return true;
-                }
-
+                return true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"An error occurred: {ex.Message}");
+                MessageBox.Show(
+                    $"An error occurred: {ex.Message}");
+
                 return false;
             }
-            
         }
-        static public bool GetStoredCredentail(ref string UserName, ref string Password)
-        {
 
+        // Read Username and Password from Windows Registry.
+        static public bool GetStoredCredentail(
+            ref string UserName, ref string Password)
+        {
             try
             {
-                string currentDirctory = System.IO.Directory.GetCurrentDirectory();
+                string StoredUsername = Registry.GetValue(KeyPath, "Username", null) as string;
+                string StoredPassword = Registry.GetValue(KeyPath, "Password", null) as string;
 
-                string filePath = currentDirctory + "\\data.txt";
-
-                if (File.Exists(filePath))
+                if (StoredUsername != null && StoredPassword != null)
                 {
-                    using (StreamReader reader = new StreamReader(filePath))
-                    {
-                        string Line;
-                        while ((Line = reader.ReadLine()) != null)
-                        {
-                            Console.WriteLine(Line);
-                            string[] result = Line.Split(new string[] { "#//#" }, StringSplitOptions.None);
+                    UserName = StoredUsername;
+                    Password = StoredPassword;
 
-                            UserName = result[0];
-                            Password = result[1];
-
-                        }
-                        return true;
-                    }
+                    return true;
                 }
-                else
-                    return false;
+
+                return false;
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"An error occurred: {ex.Message}");
+                MessageBox.Show(
+                    $"An error occurred: {ex.Message}");
+
                 return false;
             }
-
         }
-
-
-
     }
 }

@@ -44,7 +44,7 @@ namespace DVLD.Global_Classes
         static public bool CopyImageToProjectImagesFolder(ref string SourceFile)
         {
 
-            string DestinationFolder = @"M:\DVLD_Images\";
+            string DestinationFolder = ConfigurationManager.AppSettings["ImagesFolder"];
             if (!CreateFolderIfDoesNotExist(DestinationFolder))
                 return false;
 
